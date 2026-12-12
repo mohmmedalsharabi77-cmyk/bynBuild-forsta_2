@@ -1,0 +1,156 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Authenticated user profile, career preferences, localization, and subscription tier.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Firebase Auth UID of the user." },
+        "displayName": { "type": "string", "description": "Display name." },
+        "email": { "type": "string", "description": "Verified account email." },
+        "specialization": { "type": "string", "description": "Target career specialization or field." },
+        "city": { "type": "string", "description": "Preferred city." },
+        "country": { "type": "string", "description": "Preferred country." },
+        "bio": { "type": "string", "description": "Short professional bio." },
+        "preferredLanguage": { "type": "string", "enum": ["ar", "en"], "description": "UI language preference." },
+        "alertsEnabled": { "type": "boolean", "description": "Whether new matching opportunity alerts are enabled." },
+        "planTier": { "type": "string", "enum": ["FREE", "PRO_SEEKER", "EMPLOYER_PLUS"], "description": "Account service plan tier." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp on creation." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp on last update." }
+      },
+      "required": ["userId", "displayName", "email", "specialization", "city", "country", "preferredLanguage", "alertsEnabled", "planTier", "createdAt", "updatedAt"]
+    },
+    "UserResume": {
+      "title": "UserResume",
+      "description": "Structured user CV / Resume stored under the user's private subcollection.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Owner Firebase Auth UID." },
+        "fullName": { "type": "string", "description": "Full name on CV." },
+        "headline": { "type": "string", "description": "Professional headline." },
+        "email": { "type": "string", "description": "Contact email." },
+        "phone": { "type": "string", "description": "Contact phone number." },
+        "city": { "type": "string", "description": "City." },
+        "country": { "type": "string", "description": "Country." },
+        "summary": { "type": "string", "description": "Career summary." },
+        "skills": { "type": "array", "description": "Bounded list of skills (max 25)." },
+        "experience": { "type": "string", "description": "Work experience details." },
+        "education": { "type": "string", "description": "Education and certificates." },
+        "languages": { "type": "array", "description": "Bounded list of languages (max 10)." },
+        "portfolioUrl": { "type": "string", "description": "Optional portfolio or LinkedIn URL." },
+        "aiFeedback": { "type": "string", "description": "Optional AI CV review feedback." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp on creation." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp on last update." }
+      },
+      "required": ["userId", "fullName", "headline", "email", "phone", "city", "country", "summary", "skills", "experience", "education", "languages", "createdAt", "updatedAt"]
+    },
+    "OpportunityBookmark": {
+      "title": "OpportunityBookmark",
+      "description": "User's saved favorite opportunity (live API or Firestore opportunity).",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Owner Firebase Auth UID." },
+        "opportunityId": { "type": "string", "description": "Canonical ID of the bookmarked opportunity." },
+        "title": { "type": "string", "description": "Opportunity title." },
+        "organization": { "type": "string", "description": "Hiring company or scholarship provider." },
+        "category": { "type": "string", "description": "Domain category." },
+        "opportunityType": { "type": "string", "description": "JOB, REMOTE, FREELANCE, INTERNSHIP, SCHOLARSHIP, or TRAINING." },
+        "location": { "type": "string", "description": "City or region." },
+        "country": { "type": "string", "description": "Country or Worldwide." },
+        "remote": { "type": "boolean", "description": "Whether remote work is supported." },
+        "sourceName": { "type": "string", "description": "Original announcement source." },
+        "sourceUrl": { "type": "string", "description": "Original announcement URL." },
+        "publishedDateText": { "type": "string", "description": "Original announcement publication date." },
+        "salaryOrFunding": { "type": "string", "description": "Optional compensation or funding info." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp on creation." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp on last update." }
+      },
+      "required": ["userId", "opportunityId", "title", "organization", "category", "opportunityType", "location", "country", "remote", "sourceName", "sourceUrl", "publishedDateText", "createdAt", "updatedAt"]
+    },
+    "UserNotification": {
+      "title": "UserNotification",
+      "description": "In-app notification about newly matched opportunities or moderation updates.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Recipient Firebase Auth UID." },
+        "title": { "type": "string", "description": "Notification title." },
+        "body": { "type": "string", "description": "Notification message." },
+        "opportunityId": { "type": "string", "description": "Related opportunity ID." },
+        "sourceUrl": { "type": "string", "description": "Direct source URL." },
+        "read": { "type": "boolean", "description": "Read status flag." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp on creation." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp on last update." }
+      },
+      "required": ["userId", "title", "body", "opportunityId", "sourceUrl", "read", "createdAt", "updatedAt"]
+    },
+    "VerifiedOpportunity": {
+      "title": "VerifiedOpportunity",
+      "description": "Admin-reviewed or employer-submitted real opportunity with mandatory source and publication date.",
+      "type": "object",
+      "properties": {
+        "submittedBy": { "type": "string", "description": "Firebase Auth UID of submitter." },
+        "title": { "type": "string", "description": "Opportunity title." },
+        "organization": { "type": "string", "description": "Company, university, or organization name." },
+        "category": { "type": "string", "enum": ["TECH", "DESIGN", "MARKETING", "BUSINESS", "EDUCATION", "ENGINEERING", "HEALTH", "OTHER"] },
+        "opportunityType": { "type": "string", "enum": ["JOB", "REMOTE", "FREELANCE", "INTERNSHIP", "SCHOLARSHIP", "TRAINING"] },
+        "city": { "type": "string", "description": "City." },
+        "country": { "type": "string", "description": "Country." },
+        "remote": { "type": "boolean", "description": "Remote flag." },
+        "description": { "type": "string", "description": "Opportunity details." },
+        "sourceName": { "type": "string", "description": "Official announcement source name." },
+        "sourceUrl": { "type": "string", "description": "Official HTTPS application URL." },
+        "publishedDateText": { "type": "string", "description": "Publication date of the official announcement." },
+        "salaryOrFunding": { "type": "string", "description": "Optional salary or scholarship coverage." },
+        "sponsored": { "type": "boolean", "description": "Whether listing is a promoted paid employer ad." },
+        "status": { "type": "string", "enum": ["PENDING", "APPROVED", "REJECTED", "FLAGGED"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["submittedBy", "title", "organization", "category", "opportunityType", "city", "country", "remote", "description", "sourceName", "sourceUrl", "publishedDateText", "sponsored", "status", "createdAt", "updatedAt"]
+    },
+    "JobReport": {
+      "title": "JobReport",
+      "description": "User report flagging a suspected fake, scam, or expired opportunity.",
+      "type": "object",
+      "properties": {
+        "reporterId": { "type": "string", "description": "Reporter Firebase Auth UID." },
+        "opportunityId": { "type": "string", "description": "Target opportunity ID." },
+        "opportunityTitle": { "type": "string", "description": "Title of reported opportunity." },
+        "sourceName": { "type": "string", "description": "Reported announcement source." },
+        "sourceUrl": { "type": "string", "description": "Reported announcement URL." },
+        "reason": { "type": "string", "enum": ["FAKE_JOB", "SCAM_FEE", "EXPIRED", "MISLEADING_SOURCE", "OTHER"] },
+        "details": { "type": "string", "description": "User explanation." },
+        "status": { "type": "string", "enum": ["OPEN", "REVIEWED", "DISMISSED"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["reporterId", "opportunityId", "opportunityTitle", "sourceName", "sourceUrl", "reason", "details", "status", "createdAt", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "User profiles and preferences isolated per owner UID."
+    },
+    "/users/{userId}/resumes/{resumeId}": {
+      "schema": { "$ref": "#/entities/UserResume" },
+      "description": "User CVs and AI review summaries isolated per owner UID."
+    },
+    "/users/{userId}/bookmarks/{bookmarkId}": {
+      "schema": { "$ref": "#/entities/OpportunityBookmark" },
+      "description": "Saved favorite opportunities isolated per owner UID."
+    },
+    "/users/{userId}/notifications/{notificationId}": {
+      "schema": { "$ref": "#/entities/UserNotification" },
+      "description": "User opportunity alerts isolated per owner UID."
+    },
+    "/opportunities/{opportunityId}": {
+      "schema": { "$ref": "#/entities/VerifiedOpportunity" },
+      "description": "Admin-moderated and employer-submitted real opportunities."
+    },
+    "/reports/{reportId}": {
+      "schema": { "$ref": "#/entities/JobReport" },
+      "description": "Fake job and scam reports reviewed by admins."
+    }
+  }
+}

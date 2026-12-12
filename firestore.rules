@@ -1,0 +1,304 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global safety net: deny everything by default
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- GLOBAL HARDENED HELPERS ---
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isAdmin() {
+      return isSignedIn() && (
+        (request.auth.token.email_verified == true && request.auth.token.email == 'mohmmedalsharabi77@gmail.com') ||
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    // --- VALIDATION HELPERS ---
+    function isValidUserProfile(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+             data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 100 &&
+             data.email is string && data.email.size() <= 160 &&
+             data.specialization is string && data.specialization.size() <= 100 &&
+             data.city is string && data.city.size() <= 80 &&
+             data.country is string && data.country.size() <= 80 &&
+             data.preferredLanguage in ['ar', 'en'] &&
+             data.alertsEnabled is bool &&
+             data.planTier in ['FREE', 'PRO_SEEKER', 'EMPLOYER_PLUS'] &&
+             (!('bio' in data) || (data.bio is string && data.bio.size() <= 500)) &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidUserResume(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+             data.fullName is string && data.fullName.size() >= 1 && data.fullName.size() <= 120 &&
+             data.headline is string && data.headline.size() <= 160 &&
+             data.email is string && data.email.size() <= 160 &&
+             data.phone is string && data.phone.size() <= 40 &&
+             data.city is string && data.city.size() <= 80 &&
+             data.country is string && data.country.size() <= 80 &&
+             data.summary is string && data.summary.size() <= 2000 &&
+             data.skills is list && data.skills.size() <= 25 && (data.skills.size() == 0 || data.skills[0] is string) &&
+             data.experience is string && data.experience.size() <= 3000 &&
+             data.education is string && data.education.size() <= 1500 &&
+             data.languages is list && data.languages.size() <= 10 && (data.languages.size() == 0 || data.languages[0] is string) &&
+             (!('portfolioUrl' in data) || (data.portfolioUrl is string && data.portfolioUrl.size() <= 300)) &&
+             (!('aiFeedback' in data) || (data.aiFeedback is string && data.aiFeedback.size() <= 4000)) &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidBookmark(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+             data.opportunityId is string && data.opportunityId.size() >= 1 && data.opportunityId.size() <= 160 &&
+             data.title is string && data.title.size() >= 2 && data.title.size() <= 160 &&
+             data.organization is string && data.organization.size() >= 1 && data.organization.size() <= 120 &&
+             data.category is string && data.category.size() >= 1 && data.category.size() <= 60 &&
+             data.opportunityType is string && data.opportunityType.size() >= 1 && data.opportunityType.size() <= 40 &&
+             data.location is string && data.location.size() <= 120 &&
+             data.country is string && data.country.size() <= 80 &&
+             data.remote is bool &&
+             data.sourceName is string && data.sourceName.size() >= 1 && data.sourceName.size() <= 100 &&
+             data.sourceUrl is string && data.sourceUrl.size() <= 500 &&
+             data.publishedDateText is string && data.publishedDateText.size() <= 60 &&
+             (!('salaryOrFunding' in data) || (data.salaryOrFunding is string && data.salaryOrFunding.size() <= 120)) &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidNotification(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+             data.title is string && data.title.size() >= 1 && data.title.size() <= 140 &&
+             data.body is string && data.body.size() >= 1 && data.body.size() <= 500 &&
+             data.opportunityId is string && data.opportunityId.size() <= 160 &&
+             data.sourceUrl is string && data.sourceUrl.size() <= 500 &&
+             data.read is bool &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidOpportunity(data) {
+      return data.submittedBy is string && data.submittedBy.size() >= 1 && data.submittedBy.size() <= 128 &&
+             data.title is string && data.title.size() >= 3 && data.title.size() <= 140 &&
+             data.organization is string && data.organization.size() >= 2 && data.organization.size() <= 100 &&
+             data.category in ['TECH', 'DESIGN', 'MARKETING', 'BUSINESS', 'EDUCATION', 'ENGINEERING', 'HEALTH', 'OTHER'] &&
+             data.opportunityType in ['JOB', 'REMOTE', 'FREELANCE', 'INTERNSHIP', 'SCHOLARSHIP', 'TRAINING'] &&
+             data.city is string && data.city.size() <= 80 &&
+             data.country is string && data.country.size() >= 2 && data.country.size() <= 80 &&
+             data.remote is bool &&
+             data.description is string && data.description.size() >= 10 && data.description.size() <= 4000 &&
+             data.sourceName is string && data.sourceName.size() >= 2 && data.sourceName.size() <= 100 &&
+             data.sourceUrl is string && data.sourceUrl.size() >= 8 && data.sourceUrl.size() <= 500 && data.sourceUrl.matches('^https://.*') &&
+             data.publishedDateText is string && data.publishedDateText.size() >= 4 && data.publishedDateText.size() <= 40 &&
+             (!('salaryOrFunding' in data) || (data.salaryOrFunding is string && data.salaryOrFunding.size() <= 100)) &&
+             data.sponsored is bool &&
+             data.status in ['PENDING', 'APPROVED', 'REJECTED', 'FLAGGED'] &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidReport(data) {
+      return data.reporterId is string && data.reporterId.size() >= 1 && data.reporterId.size() <= 128 &&
+             data.opportunityId is string && data.opportunityId.size() >= 1 && data.opportunityId.size() <= 160 &&
+             data.opportunityTitle is string && data.opportunityTitle.size() >= 2 && data.opportunityTitle.size() <= 140 &&
+             data.sourceName is string && data.sourceName.size() >= 1 && data.sourceName.size() <= 100 &&
+             data.sourceUrl is string && data.sourceUrl.size() <= 500 &&
+             data.reason in ['FAKE_JOB', 'SCAM_FEE', 'EXPIRED', 'MISLEADING_SOURCE', 'OTHER'] &&
+             data.details is string && data.details.size() >= 5 && data.details.size() <= 1000 &&
+             data.status in ['OPEN', 'REVIEWED', 'DISMISSED'] &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    // --- ADMINS ---
+    match /admins/{adminUid} {
+      allow get: if isSignedIn() && isValidId(adminUid) && (request.auth.uid == adminUid || isAdmin());
+      allow list, write: if false;
+    }
+
+    // --- USER PROFILES (PII ISOLATED) ---
+    match /users/{userId} {
+      allow get: if isValidId(userId) && (isOwner(userId) || isAdmin());
+      allow list: if isAdmin();
+
+      allow create: if isOwner(userId) &&
+                       isValidId(userId) &&
+                       incoming().userId == request.auth.uid &&
+                       incoming().planTier == 'FREE' &&
+                       incoming().keys().hasAll(['userId', 'displayName', 'email', 'specialization', 'city', 'country', 'preferredLanguage', 'alertsEnabled', 'planTier', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['userId', 'displayName', 'email', 'specialization', 'city', 'country', 'bio', 'preferredLanguage', 'alertsEnabled', 'planTier', 'createdAt', 'updatedAt']) &&
+                       isValidUserProfile(incoming());
+
+      allow update: if isValidId(userId) &&
+                       (isOwner(userId) || isAdmin()) &&
+                       isValidUserProfile(incoming()) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'email', 'specialization', 'city', 'country', 'bio', 'preferredLanguage', 'alertsEnabled', 'planTier', 'updatedAt']);
+
+      allow delete: if isOwner(userId) && isValidId(userId);
+
+      // --- USER RESUMES / CVs ---
+      match /resumes/{resumeId} {
+        allow get: if isOwner(userId) && isValidId(resumeId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(resumeId) &&
+                         incoming().userId == request.auth.uid &&
+                         incoming().keys().hasAll(['userId', 'fullName', 'headline', 'email', 'phone', 'city', 'country', 'summary', 'skills', 'experience', 'education', 'languages', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['userId', 'fullName', 'headline', 'email', 'phone', 'city', 'country', 'summary', 'skills', 'experience', 'education', 'languages', 'portfolioUrl', 'aiFeedback', 'createdAt', 'updatedAt']) &&
+                         isValidUserResume(incoming());
+
+        allow update: if isOwner(userId) &&
+                         isValidId(resumeId) &&
+                         isValidUserResume(incoming()) &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['fullName', 'headline', 'email', 'phone', 'city', 'country', 'summary', 'skills', 'experience', 'education', 'languages', 'portfolioUrl', 'aiFeedback', 'updatedAt']);
+
+        allow delete: if isOwner(userId) && isValidId(resumeId);
+      }
+
+      // --- USER BOOKMARKS ---
+      match /bookmarks/{bookmarkId} {
+        allow get: if isOwner(userId) && isValidId(bookmarkId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(bookmarkId) &&
+                         incoming().userId == request.auth.uid &&
+                         incoming().keys().hasAll(['userId', 'opportunityId', 'title', 'organization', 'category', 'opportunityType', 'location', 'country', 'remote', 'sourceName', 'sourceUrl', 'publishedDateText', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['userId', 'opportunityId', 'title', 'organization', 'category', 'opportunityType', 'location', 'country', 'remote', 'sourceName', 'sourceUrl', 'publishedDateText', 'salaryOrFunding', 'createdAt', 'updatedAt']) &&
+                         isValidBookmark(incoming());
+
+        allow update: if isOwner(userId) &&
+                         isValidId(bookmarkId) &&
+                         isValidBookmark(incoming()) &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['title', 'organization', 'category', 'opportunityType', 'location', 'country', 'remote', 'sourceName', 'sourceUrl', 'publishedDateText', 'salaryOrFunding', 'updatedAt']);
+
+        allow delete: if isOwner(userId) && isValidId(bookmarkId);
+      }
+
+      // --- USER NOTIFICATIONS ---
+      match /notifications/{notificationId} {
+        allow get: if isOwner(userId) && isValidId(notificationId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(notificationId) &&
+                         incoming().userId == request.auth.uid &&
+                         incoming().keys().hasAll(['userId', 'title', 'body', 'opportunityId', 'sourceUrl', 'read', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['userId', 'title', 'body', 'opportunityId', 'sourceUrl', 'read', 'createdAt', 'updatedAt']) &&
+                         isValidNotification(incoming());
+
+        allow update: if isOwner(userId) &&
+                         isValidId(notificationId) &&
+                         isValidNotification(incoming()) &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['read', 'updatedAt']);
+
+        allow delete: if isOwner(userId) && isValidId(notificationId);
+      }
+    }
+
+    // --- VERIFIED OPPORTUNITIES ---
+    match /opportunities/{opportunityId} {
+      allow get: if isSignedIn() && isValidId(opportunityId) && (
+        existing().status == 'APPROVED' ||
+        existing().submittedBy == request.auth.uid ||
+        isAdmin()
+      );
+      allow list: if isSignedIn() && (
+        existing().status == 'APPROVED' ||
+        existing().submittedBy == request.auth.uid ||
+        isAdmin()
+      );
+
+      allow create: if isSignedIn() &&
+                       isValidId(opportunityId) &&
+                       incoming().submittedBy == request.auth.uid &&
+                       incoming().keys().hasAll(['submittedBy', 'title', 'organization', 'category', 'opportunityType', 'city', 'country', 'remote', 'description', 'sourceName', 'sourceUrl', 'publishedDateText', 'sponsored', 'status', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['submittedBy', 'title', 'organization', 'category', 'opportunityType', 'city', 'country', 'remote', 'description', 'sourceName', 'sourceUrl', 'publishedDateText', 'salaryOrFunding', 'sponsored', 'status', 'createdAt', 'updatedAt']) &&
+                       isValidOpportunity(incoming()) &&
+                       (
+                         (isAdmin() && incoming().status in ['PENDING', 'APPROVED']) ||
+                         (!isAdmin() && incoming().status == 'PENDING' && incoming().sponsored == false)
+                       );
+
+      allow update: if isSignedIn() &&
+                       isValidId(opportunityId) &&
+                       isValidOpportunity(incoming()) &&
+                       incoming().submittedBy == existing().submittedBy &&
+                       incoming().createdAt == existing().createdAt &&
+                       (
+                         (isAdmin() && incoming().diff(existing()).affectedKeys().hasOnly(['title', 'organization', 'category', 'opportunityType', 'city', 'country', 'remote', 'description', 'sourceName', 'sourceUrl', 'publishedDateText', 'salaryOrFunding', 'sponsored', 'status', 'updatedAt'])) ||
+                         (
+                           existing().submittedBy == request.auth.uid &&
+                           existing().status == 'PENDING' &&
+                           incoming().status == 'PENDING' &&
+                           incoming().sponsored == existing().sponsored &&
+                           incoming().diff(existing()).affectedKeys().hasOnly(['title', 'organization', 'category', 'opportunityType', 'city', 'country', 'remote', 'description', 'sourceName', 'sourceUrl', 'publishedDateText', 'salaryOrFunding', 'updatedAt'])
+                         )
+                       );
+
+      allow delete: if isSignedIn() && isValidId(opportunityId) && (
+        isAdmin() ||
+        (existing().submittedBy == request.auth.uid && existing().status == 'PENDING')
+      );
+    }
+
+    // --- FAKE JOB REPORTS ---
+    match /reports/{reportId} {
+      allow get: if isSignedIn() && isValidId(reportId) && (
+        existing().reporterId == request.auth.uid || isAdmin()
+      );
+      allow list: if isSignedIn() && (
+        existing().reporterId == request.auth.uid || isAdmin()
+      );
+
+      allow create: if isSignedIn() &&
+                       isValidId(reportId) &&
+                       incoming().reporterId == request.auth.uid &&
+                       incoming().status == 'OPEN' &&
+                       incoming().keys().hasAll(['reporterId', 'opportunityId', 'opportunityTitle', 'sourceName', 'sourceUrl', 'reason', 'details', 'status', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['reporterId', 'opportunityId', 'opportunityTitle', 'sourceName', 'sourceUrl', 'reason', 'details', 'status', 'createdAt', 'updatedAt']) &&
+                       isValidReport(incoming());
+
+      allow update: if isSignedIn() &&
+                       isValidId(reportId) &&
+                       isAdmin() &&
+                       isValidReport(incoming()) &&
+                       incoming().reporterId == existing().reporterId &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt']);
+
+      allow delete: if isSignedIn() && isValidId(reportId) && isAdmin();
+    }
+  }
+}

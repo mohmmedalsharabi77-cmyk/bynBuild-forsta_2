@@ -1,0 +1,6 @@
+{
+  "name": "Forsati",
+  "description": "Forsati — Opportunities platform for jobs, internships, remote work, and scholarships with CV builder, AI CV review, bookmarks, alerts, and admin moderation.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
